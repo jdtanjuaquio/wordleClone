@@ -1,16 +1,22 @@
+// Kept outside the Alpine component so the answer doesn't show up in its
+// state in browser dev tools.
+let answer = "";
+
+// Decodes one random answer from ANSWER_CODE (see words.js).
+function pickAnswer() {
+  const start = Math.floor(Math.random() * (ANSWER_CODE.length / 5)) * 5;
+  let word = "";
+  for (let i = start; i < start + 5; i++) {
+    const letter = ANSWER_CODE.charCodeAt(i) - 97 - ((i * 7 + 3) % 26);
+    word += String.fromCharCode(97 + ((letter % 26) + 26) % 26);
+  }
+  return word.toUpperCase();
+}
+
 document.addEventListener("alpine:init", () => {
   Alpine.data("wordleGame", () => ({
-    host: "http://localhost:5050/",
-    wordle: "",
-
     init() {
-      fetch(this.host + "word")
-        .then((response) => response.json())
-        .then((data) => {
-          this.wordle = data.toUpperCase();
-          console.log(data);
-        })
-        .catch((err) => console.error(err));
+      answer = pickAnswer();
     },
 
     keys: [
@@ -56,7 +62,7 @@ document.addEventListener("alpine:init", () => {
     currentRow: 0,
     currentTile: 0,
 
-    async enteredKey(letter) {
+    enteredKey(letter) {
       if (letter === "<<") {
         this.deleteLetter(letter);
         return;
@@ -68,13 +74,9 @@ document.addEventListener("alpine:init", () => {
           return;
         }
 
-        let exists = await fetch(this.host + "check?word=" + guessWord).then(
-          (response) => response.json()
-        );
-
-        if (!exists) {
-          alert("This word don't exists");
-          reuturn;
+        if (!VALID_WORDS.has(guessWord.toLowerCase())) {
+          alert("This word doesn't exist");
+          return;
         }
 
         this.enterGuess(guessWord);
@@ -93,9 +95,9 @@ document.addEventListener("alpine:init", () => {
 
     enterGuess(guessWord) {
       this.flipTile(guessWord);
-      if (guessWord == this.wordle) {
+      if (guessWord == answer) {
         setTimeout(() => {
-          alert("congratulations! you've guess the word > " + this.wordle);
+          alert("congratulations! you've guess the word > " + answer);
           document.location.reload();
         }, 100);
       }
@@ -106,7 +108,7 @@ document.addEventListener("alpine:init", () => {
       this.currentTile = 0;
 
       if (this.currentRow == 6) {
-        alert("Game Over! the Word is ->" + this.wordle);
+        alert("Game Over! the Word is ->" + answer);
         document.location.reload();
       }
     },
@@ -116,10 +118,10 @@ document.addEventListener("alpine:init", () => {
       guessWord.forEach((letter, index) => {
         const tile = this.getCurrentTile(this.currentRow, index);
         const keyboard = document.getElementById(letter);
-        if (letter == this.wordle[index]) {
+        if (letter == answer[index]) {
           tile.classList.add("bg-green-600");
           keyboard.classList.add("bg-green-600");
-        } else if (this.wordle.includes(letter)) {
+        } else if (answer.includes(letter)) {
           tile.classList.add("bg-yellow-600");
           keyboard.classList.add("bg-yellow-600");
         } else {
