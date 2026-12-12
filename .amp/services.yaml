@@ -1,0 +1,12 @@
+services:
+  # Express API. Fixed port because app.js calls http://localhost:5050/;
+  # Amp sets $PORT to it, which index.js reads.
+  api:
+    command: npm start
+    port: 5050
+  # Static frontend (index.html + app.js).
+  web:
+    command: python3 -m http.server "$PORT" --bind 0.0.0.0
+    portal:
+      url: /
+      title: Wordle
